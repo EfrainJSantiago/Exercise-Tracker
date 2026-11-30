@@ -1,0 +1,247 @@
+<?php
+session_start();
+require('model/database.php');
+require('model/exercise_db.php');
+
+// Solo usuarios con sesion pueden entrar aqui
+if (!isset($_SESSION['username'])) {
+    header("Location: login.php");
+    exit();
+}
+
+$muscle_groups = get_muscle_groups();
+
+// filter_input igual de ch05 de product manager y login.php
+$action = filter_input(INPUT_POST, 'action');
+if ($action == NULL) {
+    $action = filter_input(INPUT_GET, 'action');
+    if ($action == NULL) {
+        $action = 'show_form';
+    }
+}
+
+// switch del capitulo 12 del libro
+switch($action) {
+    
+    // Agrega un ejercicio nuevo: valida los campos del formulario y lo inserta en la base de datos
+    case 'add_exercise':
+        $exercise_name   = filter_input(INPUT_POST, 'exercise_name');
+        $muscle_group_id = filter_input(INPUT_POST, 'muscle_group_id', FILTER_VALIDATE_INT);
+        $equipment       = filter_input(INPUT_POST, 'equipment');
+        $difficulty      = filter_input(INPUT_POST, 'difficulty');
+        $instructions    = filter_input(INPUT_POST, 'instructions');
+
+        // Codigo similar al de ch05/product_manager/index.php
+        if ($exercise_name == NULL || $muscle_group_id == NULL || $muscle_group_id == FALSE ||
+            $equipment == NULL || $difficulty == NULL || $instructions == NULL) {
+            $error_message = 'Por favor completa todos los campos.';
+        } else {
+            // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
+            try {
+                add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
+                header("Location: index.php");
+                exit();
+            } catch (PDOException $e) {
+                $error_message = 'No se pudo guardar el ejercicio.';
+            }
+        }
+
+        break;
+
+    // Actualiza un ejercicio existente: valida los campos (incluido el id) y guarda los cambios
+    case 'update_exercise':
+        $exercise_id     = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
+        $exercise_name   = filter_input(INPUT_POST, 'exercise_name');
+        $muscle_group_id = filter_input(INPUT_POST, 'muscle_group_id', FILTER_VALIDATE_INT);
+        $equipment       = filter_input(INPUT_POST, 'equipment');
+        $difficulty      = filter_input(INPUT_POST, 'difficulty');
+        $instructions    = filter_input(INPUT_POST, 'instructions');
+
+        if ($exercise_id == NULL || $exercise_id == FALSE ||
+            $exercise_name == NULL || $muscle_group_id == NULL || $muscle_group_id == FALSE ||
+            $equipment == NULL || $difficulty == NULL || $instructions == NULL) {
+            $error_message = 'Por favor completa todos los campos.';
+        } else {
+            // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
+            try {
+                update_exercise($exercise_id, $muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
+                header("Location: index.php");
+                exit();
+            } catch (PDOException $e) {
+                $error_message = 'No se pudo actualizar el ejercicio.';
+            }
+        }
+        // Si hubo error, recargar el ejercicio para seguir en modo Edit
+        $exercise = get_exercise($exercise_id);
+        break;
+    
+    // Borra un ejercicio por su id y regresa al catalogo
+    case 'delete_exercise':
+        $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
+
+        if ($exercise_id == NULL || $exercise_id == FALSE) {
+            $error_message = 'Ejercicio inválido.';
+        } else {
+            // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
+            try {
+                delete_exercise($exercise_id);
+                header("Location: index.php");
+                exit();
+            } catch (PDOException $e) {
+                $error_message = 'No se pudo borrar el ejercicio.';
+            }
+        }
+        break; 
+    
+    // Muestra el formulario en modo Edit: carga por GET los datos del ejercicio para rellenar los campos
+    case 'show_edit_form':
+        $exercise_id = filter_input(INPUT_GET, 'exercise_id', FILTER_VALIDATE_INT);
+        $exercise = get_exercise($exercise_id);
+
+        if ($exercise == FALSE) {
+            $error_message = 'El ejercicio no existe.';
+            $exercise = NULL; 
+        }
+        break;
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add / Edit Exercise | Workout Routine Manager</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="index.php" class="brand">
+                FitTrack PHP
+                <span>Exercise &amp; Workout Routine Manager</span>
+            </a>
+            <nav class="main-nav">
+                <!-- PHP TODO: Dynamically show count from $_SESSION['routine'], and toggle "+ Add Exercise" / "Logout" based on $_SESSION['username'] -->
+                <a href="index.php">Exercise Catalog</a>
+                <a href="routine_builder.html">Active Routine (3)</a>
+                <a href="saved_routine.html">Saved Routines</a>
+                
+                <!-- Capitulo 12 del libro -->
+                <?php if (isset($_SESSION['username'])) : ?> 
+                    <a href="exercise_form.php" class="active">+ Add Exercise</a>
+                    <a href="logout.php">Logout</a>
+                <?php else : ?>
+                    <a href="login.php">Login / Register</a>
+                <?php endif; ?>
+
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="max-width: 760px;">
+
+        <div class="page-header">
+            <!-- PHP TODO: Switch heading dynamically between "Add New Exercise" and "Edit Exercise" -->
+            <h1><?php if (isset($exercise)) { echo 'Edit Exercise'; } else { echo 'Add New Exercise'; } ?></h1>
+            <a href="index.php" class="btn btn-secondary">&larr; Back to Catalog</a>
+        </div>
+
+        <section class="card">
+            <!-- Capitulo 12 del libro -->
+            <?php if (isset($error_message)) : ?>
+                <p class="error"><?php echo htmlspecialchars($error_message); ?></p>
+            <?php endif; ?>
+
+
+            <!-- Note: enctype="multipart/form-data" is required for the 4-person team's optional image upload -->
+            <form action="exercise_form.php" method="post" enctype="multipart/form-data">
+                <!-- PHP TODO: Set action to "add_exercise" or "update_exercise" -->
+                <input type="hidden" name="action" value="<?php if (isset($exercise)) { echo 'update_exercise'; } else { echo 'add_exercise'; } ?>">
+                <input type="hidden" name="exercise_id" value="<?php if (isset($exercise)) { echo htmlspecialchars($exercise['exercise_id']); } ?>">
+                <!-- Advisory client-side limit (2 MB = 2,097,152 bytes); always enforce server-side in PHP -->
+                <input type="hidden" name="MAX_FILE_SIZE" value="2097152">
+
+                <div class="form-group">
+                    <label for="exercise_name">Exercise Name</label>
+                    <input type="text" id="exercise_name" name="exercise_name" class="form-control"
+                           value="<?php if (isset($exercise)) { echo htmlspecialchars($exercise['exercise_name']); } ?>">
+                </div>
+
+                <div class="form-group">
+                    <label for="muscle_group_id">Primary Muscle Group</label>
+                    <!-- PHP TODO: Populate <option> tags dynamically from the muscle_groups table -->
+                    <select id="muscle_group_id" name="muscle_group_id" class="form-control" required>
+                        <option value="">-- Select a Muscle Group --</option>
+                        
+                        <!-- Capitulo 12 del libro sobre foreach-->
+                        <!-- Recorre los grupos musculares de la base de datos y crea un <option> por cada uno -->
+                        <?php foreach ($muscle_groups as $muscle_group) : ?>
+                            <option value="<?php echo htmlspecialchars($muscle_group['muscle_group_id']); ?>"
+                                <?php if (isset($exercise) && $exercise['muscle_group_id'] == $muscle_group['muscle_group_id']) { echo 'selected'; } ?>>
+                                <?php echo htmlspecialchars($muscle_group['muscle_group_name']); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="equipment">Equipment</label>
+                    <input type="text" id="equipment" name="equipment" class="form-control"
+                           value="<?php if (isset($exercise)) { echo htmlspecialchars($exercise['equipment']); } ?>">
+                </div>
+
+                <div class="form-group">
+                    <label>Difficulty Level</label>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="difficulty" value="Beginner"
+                            <?php if (isset($exercise) && $exercise['difficulty'] == 'Beginner') { echo 'checked'; } ?>> Beginner
+                        </label>
+                        <label>
+                            <input type="radio" name="difficulty" value="Intermediate"
+                            <?php if (isset($exercise) && $exercise['difficulty'] == 'Intermediate') { echo 'checked'; } ?>> Intermediate
+                        </label>
+                        <label>
+                            <input type="radio" name="difficulty" value="Advanced"
+                            <?php if (isset($exercise) && $exercise['difficulty'] == 'Advanced') { echo 'checked'; } ?>> Advanced
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="instructions">Form &amp; Execution Instructions</label>
+                    <textarea id="instructions" name="instructions" rows="4" class="form-control" required><?php if (isset($exercise)) { echo htmlspecialchars($exercise['instructions']); } ?></textarea>
+                </div>
+
+                <!-- PHP TODO (4-Person Team - Section 4.6):
+                     1. Check $_FILES['exercise_image']['error'] (UPLOAD_ERR_NO_FILE is OK; catch UPLOAD_ERR_INI_SIZE / UPLOAD_ERR_FORM_SIZE).
+                     2. Enforce $_FILES['exercise_image']['size'] <= 2097152 (2 MB).
+                     3. Validate real image type via exif_imagetype() / getimagesize() (IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF).
+                     4. Rename file deterministically to exercise_{id}.{ext} (e.g., exercise_1.jpg) using the validated extension.
+                     5. Save original to /images/originals/exercise_{id}.{ext}, generate 150px thumbnail in /images/thumbnails/exercise_{id}.{ext},
+                        and store "exercise_{id}.{ext}" in exercises.image_filename. -->
+                <div class="form-group" style="background: #f8fafc; padding: 0.9rem; border-radius: 6px; border: 1px dashed var(--border);">
+                    <label for="exercise_image">Exercise Photo (Optional — Required for 4-Person Team)</label>
+                    <input type="file" id="exercise_image" name="exercise_image" accept="image/jpeg,image/png,image/gif">
+                    <span class="help-text">
+                        Accepted formats: JPEG, PNG, GIF &bull; Max file size: <strong>2 MB (2,097,152 bytes)</strong>.<br>
+                        Server validates image type, renames the file to <code>exercise_{id}.{ext}</code>
+                        (e.g., <code>exercise_1.jpg</code>), saves the original to <code>/images/originals/</code>,
+                        and generates a 150px thumbnail in <code>/images/thumbnails/</code>.
+                    </span>
+                </div>
+
+                <div style="display: flex; gap: 0.65rem; margin-top: 1.25rem;">
+                    <button type="submit" class="btn btn-primary">Save Exercise</button>
+                    <a href="index.php" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        PHP &amp; MySQL Capstone Project &bull; Starter Front-End Template
+    </footer>
+</body>
+</html>

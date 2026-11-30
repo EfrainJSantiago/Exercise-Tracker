@@ -1,6 +1,75 @@
 <?php
 session_start();
 require('model/database.php');
+require('model/users_db.php');
+
+// filter_input de ch05 de product manager
+$action = filter_input(INPUT_POST, 'action');
+if ($action == NULL) {
+    $action = filter_input(INPUT_GET, 'action');
+    if ($action == NULL) {
+        $action = 'show_login';
+    }
+}
+
+// switch del capitulo 12 del libro
+switch($action) {
+    case 'login':
+        $username = filter_input(INPUT_POST, 'username');
+        $password = filter_input(INPUT_POST, 'password');
+        $user = get_user($username);
+        // Capitulo 21 se usan password_verify y el hash
+        // Capitulo 12 o 21 se usa $_SESSION['']
+        // Capitulo 5 se sua el header() y el exit()
+        if ($user && password_verify($password, $user['password_hash'])) {
+            $_SESSION['username'] = $user['username'];
+            header("Location: index.php");
+            exit();
+        }
+        // Capitulo 21
+        else {
+            $login_message = 'Usuario o contraseña incorrectos.';
+        }
+        break;
+    case 'register':
+        $username = filter_input(INPUT_POST, 'username');
+        $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
+        $password = filter_input(INPUT_POST, 'password');
+        $confirmation = filter_input(INPUT_POST, 'confirm_password');
+
+        // Capitulo 15 ejemplo de ch15 validate
+        $username_pattern = '/^[a-zA-Z0-9_]{3,50}$/';
+        // Capitulo 15 del libro
+        $password_pattern = '/^(?=.*[[:digit:]])(?=.*[[:punct:]])(?=.*[[:upper:]])[[:print:]]{8,}$/';
+        
+        // Capitulo 15 del libro contiene el preg_match
+        if (!preg_match($username_pattern, $username)) {
+            $register_message = 'El usuario debe tener de 3 a 50 letras, numeros o guion bajo.';
+        }
+        else if ($email === false || $email === null) {
+            $register_message = 'El correo electronico no es valido.';
+        }
+        else if ($password !== $confirmation) {
+            $register_message = 'La contraseña y la confirmación no coinciden.';
+        }
+        else if (!preg_match($password_pattern, $password)) {
+            $register_message = 'La contraseña debe tener al menos 8 caracteres, un digito, un simbolo y una mayuscula.';
+        }
+        else {
+            $existing_user = get_user($username);
+            if ($existing_user) {
+                $register_message = 'Ese usuario ya existe.';
+            }
+            // Capitulo 21 del libro contiene el password_hash
+            else {
+                $password_hash = password_hash($password, PASSWORD_DEFAULT);
+                add_user($username, $email, $password_hash);
+                header("Location: login.php");
+                exit();
+            }
+        }
+        break;
+}
 ?>
 
 <!DOCTYPE html>
@@ -14,13 +83,13 @@ require('model/database.php');
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <a href="index.html" class="brand">
+            <a href="index.php" class="brand">
                 FitTrack PHP
                 <span>Exercise &amp; Workout Routine Manager</span>
             </a>
             <nav class="main-nav">
                 <!-- PHP TODO: Dynamically show count from $_SESSION['routine'], and toggle "+ Add Exercise" / "Logout" based on $_SESSION['username'] -->
-                <a href="index.html">Exercise Catalog</a>
+                <a href="index.php">Exercise Catalog</a>
                 <a href="routine_builder.html">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
 
@@ -50,7 +119,12 @@ require('model/database.php');
                 <p class="subtitle" style="margin-bottom: 1.1rem;">Log in to manage exercises in the database.</p>
 
                 <!-- PHP TODO: Display validation or invalid login error message here -->
-                <form action="index.php" method="post">
+                <!-- Capitulo 12 del libro y 7 del htmlspecialchars() -->
+                <?php if (isset($login_message)) : ?>
+                    <p class="error"><?php echo htmlspecialchars($login_message); ?></p>
+                <?php endif; ?>
+
+                <form action="login.php" method="post">
                     <input type="hidden" name="action" value="login">
 
                     <div class="form-group">
@@ -75,7 +149,13 @@ require('model/database.php');
                 <p class="subtitle" style="margin-bottom: 1.1rem;">Register a new authorized editor account.</p>
 
                 <!-- PHP TODO: Validate inputs, hash password with password_hash(), and insert into users table -->
-                <form action="index.php" method="post">
+                 
+                <!-- Capitulo 12 del libro y 7 del htmlspecialchars() -->
+                <?php if (isset($register_message)) : ?>
+                    <p class="error"><?php echo htmlspecialchars($register_message); ?></p>
+                <?php endif; ?>
+
+                <form action="login.php" method="post">
                     <input type="hidden" name="action" value="register">
 
                     <div class="form-group">
