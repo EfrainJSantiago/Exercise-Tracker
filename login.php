@@ -100,19 +100,19 @@ switch($action) {
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <a href="index.html" class="brand">
+            <a href="index.php" class="brand">
                 FitTrack PHP
                 <span>Exercise &amp; Workout Routine Manager</span>
             </a>
             <nav class="main-nav">
-                <a href="index.html">Exercise Catalog</a>
-                <a href="routine_builder.html">Active Routine (3)</a>
+                <a href="index.php">Exercise Catalog</a>
+                <a href="routine_builder.php">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
 
                 <!-- Capitulo 12 del libro -->
                 <!-- Si hay sesion iniciada muestra + Add Exercise y Logout; si no, muestra Login / Register -->
                 <?php if (isset($_SESSION['username'])) : ?> 
-                    <a href="exercise_form.html">+ Add Exercise</a>
+                    <a href="exercise_form.php">+ Add Exercise</a>
                     <a href="logout.php">Logout</a>
                 <?php else : ?>
                     <a href="login.php" class="active">Login / Register</a>

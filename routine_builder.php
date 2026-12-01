@@ -32,17 +32,17 @@ foreach ($_SESSION['routine'] as $exercise) {
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <a href="index.html" class="brand">
+            <a href="index.php" class="brand">
                 FitTrack PHP
                 <span>Exercise &amp; Workout Routine Manager</span>
             </a>
             <nav class="main-nav">
-                <a href="index.html">Exercise Catalog</a>
+                <a href="index.php">Exercise Catalog</a>
                 <!-- PHP TODO: Dynamically show count from $_SESSION['routine'], and toggle "+ Add Exercise" / "Logout" based on $_SESSION['username'] -->
-                <a href="routine_builder.html" class="active">Active Routine (3)</a>
+                <a href="routine_builder.php" class="active">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
-                <a href="exercise_form.html">+ Add Exercise</a>
-                <a href="login.html">Login / Register</a>
+                <a href="exercise_form.php">+ Add Exercise</a>
+                <a href="login.php">Login / Register</a>
             </nav>
         </div>
     </header>
@@ -61,7 +61,7 @@ foreach ($_SESSION['routine'] as $exercise) {
                 <p class="subtitle">Review your session exercises, adjust sets/reps/weight, and save as a JSON routine.</p>
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <a href="index.html" class="btn btn-secondary">+ Add More Exercises</a>
+                <a href="index.php" class="btn btn-secondary">+ Add More Exercises</a>
                 <form action="index.php" method="post" style="display:inline;">
                     <input type="hidden" name="action" value="clear_routine">
                     <button type="submit" class="btn btn-danger">Clear Draft</button>

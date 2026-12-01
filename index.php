@@ -16,13 +16,13 @@ session_start();      // Para guardar quien inicio la sesion
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <a href="index.html" class="brand">
+            <a href="index.php" class="brand">
                 FitTrack PHP
                 <span>Exercise &amp; Workout Routine Manager</span>
             </a>
             <nav class="main-nav">
-                <a href="index.html" class="active">Exercise Catalog</a>
-                <a href="routine_builder.html">Active Routine (3)</a>
+                <a href="index.php" class="active">Exercise Catalog</a>
+                <a href="routine_builder.php">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
                 
                 <!-- Capitulo 12 del libro -->
@@ -51,7 +51,7 @@ session_start();      // Para guardar quien inicio la sesion
                 <p class="subtitle">Browse exercises by muscle group and add them to your active workout routine.</p>
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <a href="routine_builder.html" class="btn btn-secondary">View Active Routine (3)</a>
+                <a href="routine_builder.php" class="btn btn-secondary">View Active Routine (3)</a>
                 <!-- El boton de agregar ejercicio solo se muestra si hay un usuario con sesion iniciada -->
                 <!-- Capitulo 12 del libro -->
                 <?php if (isset($_SESSION['username'])) : ?>
@@ -62,7 +62,7 @@ session_start();      // Para guardar quien inicio la sesion
 
         <!-- Muscle Group Filter Bar (PHP TODO: Dynamically generate from muscle_groups table) -->
         <div class="filter-bar">
-            <a href="index.html" class="filter-pill active">All Groups (15)</a>
+            <a href="index.php" class="filter-pill active">All Groups (15)</a>
             <a href="?muscle_group_id=1" class="filter-pill">Chest</a>
             <a href="?muscle_group_id=2" class="filter-pill">Back</a>
             <a href="?muscle_group_id=3" class="filter-pill">Legs</a>
@@ -137,7 +137,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=2" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=2" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="2">
@@ -169,7 +169,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=3" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=3" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="3">
@@ -201,7 +201,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=4" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=4" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="4">
@@ -233,7 +233,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=5" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=5" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="5">
@@ -265,7 +265,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=6" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=6" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="6">
@@ -297,7 +297,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=7" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=7" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="7">
@@ -329,7 +329,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=8" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=8" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="8">
@@ -361,7 +361,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=9" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=9" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="9">
@@ -393,7 +393,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=10" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=10" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="10">
@@ -425,7 +425,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=11" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=11" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="11">
@@ -457,7 +457,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=12" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=12" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="12">
@@ -489,7 +489,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=13" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=13" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="13">
@@ -521,7 +521,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=14" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=14" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="14">
@@ -553,7 +553,7 @@ session_start();      // Para guardar quien inicio la sesion
                     </form>
                     <!-- PHP TODO: Show Edit/Delete controls ONLY when $_SESSION['username'] is authenticated -->
                     <div class="admin-actions">
-                        <a href="exercise_form.html?exercise_id=15" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="exercise_form.php?exercise_id=15" class="btn btn-secondary btn-sm">Edit</a>
                         <form action="index.php" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="delete_exercise">
                             <input type="hidden" name="exercise_id" value="15">

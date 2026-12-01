@@ -140,7 +140,7 @@ switch($action) {
             </a>
             <nav class="main-nav">
                 <a href="index.php">Exercise Catalog</a>
-                <a href="routine_builder.html">Active Routine (3)</a>
+                <a href="routine_builder.php">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
                 
                 <!-- Capitulo 12 del libro -->
