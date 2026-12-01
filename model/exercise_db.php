@@ -1,4 +1,8 @@
 <?php
+// Kartanien
+// ==== BASADO DEL PRODUCT_DB DEL EJERCICIO CH05 ==== // 
+// Funciones para trabajar con la tabla exercises (y leer muscle_groups): agregar, consultar, actualizar y borrar ejercicios 
+
 // Funcion igual que add_user de users_db
 // Recibe grupo muscular, nombre, equipo, dificultad e instrucciones; los inserta como un nuevo ejercicio en la tabla exercises
 function add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions) {
@@ -17,7 +21,7 @@ function add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty,
     $statement->closeCursor();
 }
 
-// Funcion parecida a la de get_categories de capitulo ch05
+// Funcion parecida a la de get_categories del ch05
 // No recibe datos; devuelve todos los grupos musculares ordenados por muscle_group_id
 function get_muscle_groups() {
     global $db;

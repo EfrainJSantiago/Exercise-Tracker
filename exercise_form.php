@@ -1,15 +1,20 @@
 <?php
+// Kartanien
+// Formulario para agregar y editar ejercicios (solo con sesion iniciada).
+// Segun la accion que reciba, agrega, actualiza, borra o carga un ejercicio para editarlo, y despues muestra el formulario.
+
 session_start();
 require('model/database.php');
 require('model/exercise_db.php');
 
-// Solo usuarios con sesion pueden entrar aqui
+// Capitulo 12 ($_SESSION e isset) y capitulo 5 (header):
+// si no hay sesion iniciada, manda al usuario a login.php y detiene la pagina
 if (!isset($_SESSION['username'])) {
     header("Location: login.php");
     exit();
 }
 
-$muscle_groups = get_muscle_groups();
+$muscle_groups = get_muscle_groups();       // Trae los grupos musculares de la base de datos para llenar el select del formulario
 
 // filter_input igual de ch05 de product manager y login.php
 $action = filter_input(INPUT_POST, 'action');
@@ -20,7 +25,8 @@ if ($action == NULL) {
     }
 }
 
-// switch del capitulo 12 del libro
+// Switch del capitulo 12 del libro
+// Segun el valor de $action decide que hacer: agregar, actualizar, borrar o cargar un ejercicio para editarlo
 switch($action) {
     
     // Agrega un ejercicio nuevo: valida los campos del formulario y lo inserta en la base de datos
@@ -32,11 +38,15 @@ switch($action) {
         $instructions    = filter_input(INPUT_POST, 'instructions');
 
         // Codigo similar al de ch05/product_manager/index.php
+        // Si falta algun campo (o el grupo muscular no es un numero valido), guarda un mensaje de error;
+        // si todo esta completo, pasa al else para guardar el ejercicio
         if ($exercise_name == NULL || $muscle_group_id == NULL || $muscle_group_id == FALSE ||
             $equipment == NULL || $difficulty == NULL || $instructions == NULL) {
             $error_message = 'Por favor completa todos los campos.';
         } else {
+            // Capitulo 15 (try/catch)
             // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
+            // Intenta guardar el ejercicio y volver al catalogo; si la base de datos falla, se queda aqui y guarda un mensaje de error
             try {
                 add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
                 header("Location: index.php");
@@ -57,12 +67,15 @@ switch($action) {
         $difficulty      = filter_input(INPUT_POST, 'difficulty');
         $instructions    = filter_input(INPUT_POST, 'instructions');
 
+        // Si falta el id o algun campo, guarda un mensaje de error;
+        // si todo esta completo, pasa al else para actualizar el ejercicio
         if ($exercise_id == NULL || $exercise_id == FALSE ||
             $exercise_name == NULL || $muscle_group_id == NULL || $muscle_group_id == FALSE ||
             $equipment == NULL || $difficulty == NULL || $instructions == NULL) {
             $error_message = 'Por favor completa todos los campos.';
         } else {
             // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
+            // Intenta actualizar el ejercicio y volver al catalogo; si la base de datos falla, se queda aqui y guarda un mensaje de error
             try {
                 update_exercise($exercise_id, $muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
                 header("Location: index.php");
@@ -79,10 +92,13 @@ switch($action) {
     case 'delete_exercise':
         $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
 
+        // Si el id no es un numero valido, guarda un mensaje de error;
+        // si es valido, pasa al else para borrar el ejercicio
         if ($exercise_id == NULL || $exercise_id == FALSE) {
             $error_message = 'Ejercicio inválido.';
         } else {
             // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
+            // Intenta borrar el ejercicio y volver al catalogo; si la base de datos falla, se queda aqui y guarda un mensaje de error
             try {
                 delete_exercise($exercise_id);
                 header("Location: index.php");
@@ -97,7 +113,8 @@ switch($action) {
     case 'show_edit_form':
         $exercise_id = filter_input(INPUT_GET, 'exercise_id', FILTER_VALIDATE_INT);
         $exercise = get_exercise($exercise_id);
-
+        
+        // Si no se encontro ningun ejercicio con ese id, guarda un mensaje de error y deja el formulario vacio (modo Add)
         if ($exercise == FALSE) {
             $error_message = 'El ejercicio no existe.';
             $exercise = NULL; 
@@ -122,12 +139,12 @@ switch($action) {
                 <span>Exercise &amp; Workout Routine Manager</span>
             </a>
             <nav class="main-nav">
-                <!-- PHP TODO: Dynamically show count from $_SESSION['routine'], and toggle "+ Add Exercise" / "Logout" based on $_SESSION['username'] -->
                 <a href="index.php">Exercise Catalog</a>
                 <a href="routine_builder.html">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
                 
                 <!-- Capitulo 12 del libro -->
+                <!-- Si hay sesion iniciada muestra + Add Exercise y Logout; si no, muestra Login / Register -->
                 <?php if (isset($_SESSION['username'])) : ?> 
                     <a href="exercise_form.php" class="active">+ Add Exercise</a>
                     <a href="logout.php">Logout</a>
@@ -142,13 +159,15 @@ switch($action) {
     <main class="container" style="max-width: 760px;">
 
         <div class="page-header">
-            <!-- PHP TODO: Switch heading dynamically between "Add New Exercise" and "Edit Exercise" -->
+
+            <!-- Si existe $exercise (modo Edit) el titulo dice Edit Exercise; si no (modo Add) dice Add New Exercise -->
             <h1><?php if (isset($exercise)) { echo 'Edit Exercise'; } else { echo 'Add New Exercise'; } ?></h1>
             <a href="index.php" class="btn btn-secondary">&larr; Back to Catalog</a>
         </div>
 
         <section class="card">
             <!-- Capitulo 12 del libro -->
+            <!-- Si hay un mensaje de error, lo muestra (con htmlspecialchars para que sea seguro) -->
             <?php if (isset($error_message)) : ?>
                 <p class="error"><?php echo htmlspecialchars($error_message); ?></p>
             <?php endif; ?>
@@ -156,7 +175,7 @@ switch($action) {
 
             <!-- Note: enctype="multipart/form-data" is required for the 4-person team's optional image upload -->
             <form action="exercise_form.php" method="post" enctype="multipart/form-data">
-                <!-- PHP TODO: Set action to "add_exercise" or "update_exercise" -->
+                <!-- Campos ocultos: action indica que hacer al enviar (update_exercise en modo Edit, add_exercise en modo Add) y exercise_id lleva el id del ejercicio que se edita -->
                 <input type="hidden" name="action" value="<?php if (isset($exercise)) { echo 'update_exercise'; } else { echo 'add_exercise'; } ?>">
                 <input type="hidden" name="exercise_id" value="<?php if (isset($exercise)) { echo htmlspecialchars($exercise['exercise_id']); } ?>">
                 <!-- Advisory client-side limit (2 MB = 2,097,152 bytes); always enforce server-side in PHP -->
@@ -164,13 +183,13 @@ switch($action) {
 
                 <div class="form-group">
                     <label for="exercise_name">Exercise Name</label>
+                    <!-- En modo Edit rellena el campo con el nombre guardado; en modo Add queda vacio -->
                     <input type="text" id="exercise_name" name="exercise_name" class="form-control"
                            value="<?php if (isset($exercise)) { echo htmlspecialchars($exercise['exercise_name']); } ?>">
                 </div>
 
                 <div class="form-group">
                     <label for="muscle_group_id">Primary Muscle Group</label>
-                    <!-- PHP TODO: Populate <option> tags dynamically from the muscle_groups table -->
                     <select id="muscle_group_id" name="muscle_group_id" class="form-control" required>
                         <option value="">-- Select a Muscle Group --</option>
                         
@@ -187,6 +206,7 @@ switch($action) {
 
                 <div class="form-group">
                     <label for="equipment">Equipment</label>
+                    <!-- En modo Edit rellena el campo con el equipo guardado; en modo Add queda vacio -->
                     <input type="text" id="equipment" name="equipment" class="form-control"
                            value="<?php if (isset($exercise)) { echo htmlspecialchars($exercise['equipment']); } ?>">
                 </div>
@@ -195,14 +215,17 @@ switch($action) {
                     <label>Difficulty Level</label>
                     <div class="radio-group">
                         <label>
+                            <!-- En modo Edit marca este radio (checked) si la dificultad guardada es Beginner -->
                             <input type="radio" name="difficulty" value="Beginner"
                             <?php if (isset($exercise) && $exercise['difficulty'] == 'Beginner') { echo 'checked'; } ?>> Beginner
                         </label>
                         <label>
+                            <!-- En modo Edit marca este radio (checked) si la dificultad guardada es Intermediate -->
                             <input type="radio" name="difficulty" value="Intermediate"
                             <?php if (isset($exercise) && $exercise['difficulty'] == 'Intermediate') { echo 'checked'; } ?>> Intermediate
                         </label>
                         <label>
+                            <!-- En modo Edit marca este radio (checked) si la dificultad guardada es Advanced -->
                             <input type="radio" name="difficulty" value="Advanced"
                             <?php if (isset($exercise) && $exercise['difficulty'] == 'Advanced') { echo 'checked'; } ?>> Advanced
                         </label>
@@ -211,6 +234,7 @@ switch($action) {
 
                 <div class="form-group">
                     <label for="instructions">Form &amp; Execution Instructions</label>
+                    <!-- En modo Edit rellena el textarea con las instrucciones guardadas; en modo Add queda vacio -->
                     <textarea id="instructions" name="instructions" rows="4" class="form-control" required><?php if (isset($exercise)) { echo htmlspecialchars($exercise['instructions']); } ?></textarea>
                 </div>
 

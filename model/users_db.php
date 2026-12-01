@@ -1,4 +1,8 @@
 <?php 
+// Kartanien
+// ==== BASADO DEL PRODUCT_DB DEL EJERCICIO CH05 ==== // 
+// Funciones para trabajar con la tabla users: buscar un usuario por su nombre (login) y registrar usuarios nuevos
+
 // Funcion similar la de get_product de ch05
 // Recibe el nombre de usuario, devuelve sus datos o nada si no existe
 function get_user($username) {

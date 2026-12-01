@@ -1,9 +1,12 @@
 <?php
+// Kartanien
+// Pagina de Login / Registro: inicia sesion con un usuario existente o registra un usuario nuevo, segun la accion recibida
 session_start();
 require('model/database.php');
 require('model/users_db.php');
 
 // filter_input de ch05 de product manager
+// Lee la accion que llega por POST; si no hay, la busca en GET; si tampoco, usa 'show_login' (solo mostrar la pagina)
 $action = filter_input(INPUT_POST, 'action');
 if ($action == NULL) {
     $action = filter_input(INPUT_GET, 'action');
@@ -12,55 +15,69 @@ if ($action == NULL) {
     }
 }
 
-// switch del capitulo 12 del libro
+// Switch del capitulo 12 del libro
+// Segun el valor de $action decide que hacer: iniciar sesion (login) o registrar un usuario (register)
 switch($action) {
+    // Inicia sesion: busca al usuario y comprueba su contraseña
     case 'login':
         $username = filter_input(INPUT_POST, 'username');
         $password = filter_input(INPUT_POST, 'password');
         $user = get_user($username);
+
         // Capitulo 21 se usan password_verify y el hash
         // Capitulo 12 o 21 se usa $_SESSION['']
         // Capitulo 5 se sua el header() y el exit()
+        // Si el usuario existe y la contraseña coincide con el hash, guarda el usuario en la sesion y va al catalogo;
+        // si no, guarda un mensaje de error
         if ($user && password_verify($password, $user['password_hash'])) {
             $_SESSION['username'] = $user['username'];
             header("Location: index.php");
             exit();
         }
-        // Capitulo 21
         else {
             $login_message = 'Usuario o contraseña incorrectos.';
         }
         break;
+
+    // Registra un usuario nuevo: valida usuario, correo y contraseña, y lo guarda con la contraseña encriptada
     case 'register':
         $username = filter_input(INPUT_POST, 'username');
         $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
         $password = filter_input(INPUT_POST, 'password');
         $confirmation = filter_input(INPUT_POST, 'confirm_password');
 
-        // Capitulo 15 ejemplo de ch15 validate
+        // Capitulo 15 del libro ejemplo de ch15 validate
+        // Patrones de validacion: usuario de 3 a 50 letras, numeros o guion bajo;
+        // contraseña de 8+ caracteres con al menos un digito, un simbolo y una mayuscula
         $username_pattern = '/^[a-zA-Z0-9_]{3,50}$/';
-        // Capitulo 15 del libro
         $password_pattern = '/^(?=.*[[:digit:]])(?=.*[[:punct:]])(?=.*[[:upper:]])[[:print:]]{8,}$/';
         
         // Capitulo 15 del libro contiene el preg_match
+        // Valida que el usuario cumpla el patron
         if (!preg_match($username_pattern, $username)) {
             $register_message = 'El usuario debe tener de 3 a 50 letras, numeros o guion bajo.';
         }
+        // Valida que el correo sea valido
         else if ($email === false || $email === null) {
             $register_message = 'El correo electronico no es valido.';
         }
+        // Valida que la contraseña y su confirmacion sean iguales
         else if ($password !== $confirmation) {
             $register_message = 'La contraseña y la confirmación no coinciden.';
         }
+        // Valida que la contraseña cumpla el patron
         else if (!preg_match($password_pattern, $password)) {
             $register_message = 'La contraseña debe tener al menos 8 caracteres, un digito, un simbolo y una mayuscula.';
         }
+        // Si todo es valido, revisa si el usuario ya existe y, si no, lo registra
         else {
             $existing_user = get_user($username);
+            // Si ya hay un usuario con ese nombre, guarda un mensaje de error
             if ($existing_user) {
                 $register_message = 'Ese usuario ya existe.';
             }
             // Capitulo 21 del libro contiene el password_hash
+            // Si no existe, encripta la contraseña, guarda al usuario y regresa a login.php
             else {
                 $password_hash = password_hash($password, PASSWORD_DEFAULT);
                 add_user($username, $email, $password_hash);
@@ -83,17 +100,17 @@ switch($action) {
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <a href="index.php" class="brand">
+            <a href="index.html" class="brand">
                 FitTrack PHP
                 <span>Exercise &amp; Workout Routine Manager</span>
             </a>
             <nav class="main-nav">
-                <!-- PHP TODO: Dynamically show count from $_SESSION['routine'], and toggle "+ Add Exercise" / "Logout" based on $_SESSION['username'] -->
-                <a href="index.php">Exercise Catalog</a>
+                <a href="index.html">Exercise Catalog</a>
                 <a href="routine_builder.html">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
 
                 <!-- Capitulo 12 del libro -->
+                <!-- Si hay sesion iniciada muestra + Add Exercise y Logout; si no, muestra Login / Register -->
                 <?php if (isset($_SESSION['username'])) : ?> 
                     <a href="exercise_form.html">+ Add Exercise</a>
                     <a href="logout.php">Logout</a>
@@ -118,8 +135,8 @@ switch($action) {
                 <h2 style="color: var(--navy); margin-bottom: 0.35rem;">Sign In</h2>
                 <p class="subtitle" style="margin-bottom: 1.1rem;">Log in to manage exercises in the database.</p>
 
-                <!-- PHP TODO: Display validation or invalid login error message here -->
                 <!-- Capitulo 12 del libro y 7 del htmlspecialchars() -->
+                <!-- Si hay un mensaje de error de login, lo muestra (con htmlspecialchars para que sea seguro) -->
                 <?php if (isset($login_message)) : ?>
                     <p class="error"><?php echo htmlspecialchars($login_message); ?></p>
                 <?php endif; ?>
@@ -148,9 +165,9 @@ switch($action) {
                 <h2 style="color: var(--navy); margin-bottom: 0.35rem;">Create an Account</h2>
                 <p class="subtitle" style="margin-bottom: 1.1rem;">Register a new authorized editor account.</p>
 
-                <!-- PHP TODO: Validate inputs, hash password with password_hash(), and insert into users table -->
-                 
+                
                 <!-- Capitulo 12 del libro y 7 del htmlspecialchars() -->
+                <!-- Si hay un mensaje de error de registro, lo muestra (con htmlspecialchars para que sea seguro) -->
                 <?php if (isset($register_message)) : ?>
                     <p class="error"><?php echo htmlspecialchars($register_message); ?></p>
                 <?php endif; ?>
