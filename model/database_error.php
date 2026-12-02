@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<!-- Kartanien -->
+<!-- Kartanien & Efrain -->
 <!-- ==== BASADO EN DATABASE_ERROR DEL EJERCICIO CH04 ==== -->
 <!-- Pagina que se muestra cuando database.php no puede conectarse a MySQL: avisa del problema y muestra el mensaje de error -->
 <!-- Cambios: linea 8, 14, 17-20, 23, 28 -->
