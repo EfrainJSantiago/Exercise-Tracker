@@ -49,13 +49,12 @@ switch($action) {
             // Intenta guardar el ejercicio y volver al catalogo; si la base de datos falla, se queda aqui y guarda un mensaje de error
             try {
                 add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
-                header("Location: index.php");
+                header("Location: routine_builder.html");
                 exit();
             } catch (PDOException $e) {
                 $error_message = 'No se pudo guardar el ejercicio.';
             }
         }
-
         break;
 
     // Actualiza un ejercicio existente: valida los campos (incluido el id) y guarda los cambios

@@ -1,23 +1,23 @@
 <?php
-    // Kartanien
     // Pagina principal: catalogo de ejercicios. Los usuarios con sesion iniciada ven ademas los botones para agregar, editar y borrar ejercicios.
     // Inicia la sesion para poder usar $_SESSION en esta pagina
     session_start(); // Para guardar quien inicio la sesion
 
     // Conexión a la base de datos
     require_once('model/database.php');
+    require_once('model/exercise_db.php');
 
     // Recibir la acción del formulario
     $action = filter_input(INPUT_POST, 'action');
-    if ($action == 'add_exercise') {
-    echo "<pre>";
-    print_r($_POST);
-    echo "</pre>";
-    exit();
-}
+    // if ($action == 'add_exercise') {
+    //     echo "<pre>";
+    //     print_r($_POST);
+    //     echo "</pre>";
+    //     exit();
+    // }
 
     if ($action == 'add_exercise') {
-
+        echo "Enter Luis Mont";
         // Verificar que el usuario haya iniciado sesión
         if (empty($_SESSION['username'])) {
             header('Location: login.php');
@@ -41,114 +41,119 @@
         }
 
         // Insertar ejercicio en MySQL
-        $query = "INSERT INTO exercises
-                    (muscle_group_id, exercise_name, equipment,
-                     difficulty, instructions)
-                  VALUES
-                    (:muscle_group_id, :exercise_name, :equipment,
-                     :difficulty, :instructions)";
+        add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
 
-        $statement = $db->prepare($query);
-
-        $statement->bindValue(':muscle_group_id', $muscle_group_id, PDO::PARAM_INT);
-        $statement->bindValue(':exercise_name', $exercise_name);
-        $statement->bindValue(':equipment', $equipment);
-        $statement->bindValue(':difficulty', $difficulty);
-        $statement->bindValue(':instructions', $instructions);
-
-        $statement->execute();
-        $statement->closeCursor();
-
-        header('Location: index.php');
+        header('Location: saved_routine.html');
+        echo "Exit Luis Mont";
         exit();
     }
 
     // Obtener el grupo muscular seleccionado
     // Agregar ejercicio a la rutina
-if ($action == 'add_to_routine') {
+    if ($action == 'add_to_routine') {
+        echo "Enter Routine";
+        // Recibir los datos
+        $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
+        $sets = filter_input(INPUT_POST, 'sets', FILTER_VALIDATE_INT);
+        $reps = filter_input(INPUT_POST, 'reps', FILTER_VALIDATE_INT);
+        $weight = filter_input(INPUT_POST, 'weight', FILTER_VALIDATE_FLOAT);
 
-    // Recibir los datos
-    $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
-    $sets = filter_input(INPUT_POST, 'sets', FILTER_VALIDATE_INT);
-    $reps = filter_input(INPUT_POST, 'reps', FILTER_VALIDATE_INT);
-    $weight = filter_input(INPUT_POST, 'weight', FILTER_VALIDATE_FLOAT);
+        // Validar los datos
+        if (!$exercise_id || $exercise_id < 1 ||
+            $sets < 1 || $sets > 20 ||
+            $reps < 1 || $reps > 100 ||
+            $weight === false || $weight === null || $weight < 0) {
+            exit('Invalid routine data.');
+        }
 
-    // Validar los datos
-    if (!$exercise_id || $exercise_id < 1 ||
-        $sets < 1 || $sets > 20 ||
-        $reps < 1 || $reps > 100 ||
-        $weight === false || $weight === null || $weight < 0) {
-        exit('Invalid routine data.');
+        // Buscar el ejercicio en MySQL
+        $query = "SELECT exercises.*,
+                        muscle_groups.muscle_group_name
+                FROM exercises
+                INNER JOIN muscle_groups
+                ON exercises.muscle_group_id = muscle_groups.muscle_group_id
+                WHERE exercises.exercise_id = :exercise_id";
+
+        $statement = $db->prepare($query);
+        $statement->bindValue(':exercise_id', $exercise_id, PDO::PARAM_INT);
+        $statement->execute();
+
+        $exercise = $statement->fetch(PDO::FETCH_ASSOC);
+        $statement->closeCursor();
+
+        if (!$exercise) {
+            exit('Exercise not found.');
+        }
+
+        // Guardar el ejercicio en la sesión
+        $_SESSION['routine'][$exercise_id] = [
+            'exercise_id' => $exercise_id,
+            'exercise_name' => $exercise['exercise_name'],
+            'muscle_group_name' => $exercise['muscle_group_name'],
+            'equipment' => $exercise['equipment'],
+            'sets' => $sets,
+            'reps' => $reps,
+            'weight' => $weight
+        ];
+
+        header('Location: index.php');
+        echo "Exit Routine";
+        exit();
     }
 
-    // Buscar el ejercicio en MySQL
-    $query = "SELECT exercises.*,
-                     muscle_groups.muscle_group_name
-              FROM exercises
-              INNER JOIN muscle_groups
-              ON exercises.muscle_group_id = muscle_groups.muscle_group_id
-              WHERE exercises.exercise_id = :exercise_id";
+    // Efrain Start
+    if ($action == 'update_exercise') {
+        echo "Enter Edit";
+        header('Location: index.php');
+        echo "Exit Edit";
+        exit();
+    }
 
+    if ($action == 'delete_exercise') {
+        echo "Enter Delete";
+        $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
+        delete_exercise($exercise_id);
+
+        header('Location: index.php');
+        echo "Exit Delete";
+        exit();
+    }
+    // Efrain End
+
+    // Obtener el grupo muscular seleccionado
+    $muscle_group_id = filter_input(
+        INPUT_GET,
+        'muscle_group_id',
+        FILTER_VALIDATE_INT
+    );
+        // Consulta SQL
+        $query = "SELECT exercises.exercise_id,
+                        exercises.exercise_name,
+                        muscle_groups.muscle_group_name,
+                        exercises.equipment,
+                        exercises.difficulty,
+                        exercises.instructions
+                FROM exercises
+                INNER JOIN muscle_groups
+                ON exercises.muscle_group_id = muscle_groups.muscle_group_id";
+
+        // Filtrar por grupo muscular
+    if ($muscle_group_id > 0) {
+        $query .= " WHERE exercises.muscle_group_id = :muscle_group_id";
+    }
+
+    // Preparar la consulta
     $statement = $db->prepare($query);
-    $statement->bindValue(':exercise_id', $exercise_id, PDO::PARAM_INT);
-    $statement->execute();
 
-    $exercise = $statement->fetch(PDO::FETCH_ASSOC);
-    $statement->closeCursor();
-
-    if (!$exercise) {
-        exit('Exercise not found.');
+    // Asignar el ID del grupo muscular
+    if ($muscle_group_id > 0) {
+        $statement->bindValue(':muscle_group_id', 
+                            $muscle_group_id, 
+                            PDO::PARAM_INT);
     }
 
-    // Guardar el ejercicio en la sesión
-    $_SESSION['routine'][$exercise_id] = [
-        'exercise_id' => $exercise_id,
-        'exercise_name' => $exercise['exercise_name'],
-        'muscle_group_name' => $exercise['muscle_group_name'],
-        'equipment' => $exercise['equipment'],
-        'sets' => $sets,
-        'reps' => $reps,
-        'weight' => $weight
-    ];
-
-    header('Location: index.php');
-    exit();
-}
-
-// Obtener el grupo muscular seleccionado
-$muscle_group_id = filter_input(
-    INPUT_GET,
-    'muscle_group_id',
-    FILTER_VALIDATE_INT
-);
-    // Consulta SQL
-    $query = "SELECT exercises.exercise_id,
-                     exercises.exercise_name,
-                     muscle_groups.muscle_group_name,
-                     exercises.equipment,
-                     exercises.difficulty,
-                     exercises.instructions
-              FROM exercises
-              INNER JOIN muscle_groups
-              ON exercises.muscle_group_id = muscle_groups.muscle_group_id";
-
-    // Filtrar por grupo muscular
-if ($muscle_group_id > 0) {
-    $query .= " WHERE exercises.muscle_group_id = :muscle_group_id";
-}
-
-// Preparar la consulta
-$statement = $db->prepare($query);
-
-// Asignar el ID del grupo muscular
-if ($muscle_group_id > 0) {
-    $statement->bindValue(':muscle_group_id', 
-                          $muscle_group_id, 
-                          PDO::PARAM_INT);
-}
-
-// Ejecutar la consulta
-$statement->execute();
+    // Ejecutar la consulta
+    $statement->execute();
 
     // Guardar todos los ejercicios
     $exercises = $statement->fetchAll(PDO::FETCH_ASSOC);
@@ -156,14 +161,14 @@ $statement->execute();
     $statement->closeCursor();
 
     // Obtener todos los grupos musculares
-$query_groups = "SELECT * FROM muscle_groups";
+    $query_groups = "SELECT * FROM muscle_groups";
 
-$statement = $db->prepare($query_groups);
-$statement->execute();
+    $statement = $db->prepare($query_groups);
+    $statement->execute();
 
-$muscle_groups = $statement->fetchAll(PDO::FETCH_ASSOC);
+    $muscle_groups = $statement->fetchAll(PDO::FETCH_ASSOC);
 
-$statement->closeCursor();
+    $statement->closeCursor();
 ?>
 
 <!DOCTYPE html>
@@ -297,11 +302,24 @@ $statement->closeCursor();
 
                     <div class="admin-actions">
 
-                        <a href="exercise_form.html?exercise_id=<?= (int)$exercise['exercise_id'] ?>"
-                           class="btn btn-secondary btn-sm">Edit</a>
+                        <!-- <a href="exercise_form.html?exercise_id=<?= (int)$exercise['exercise_id'] ?>"
+                           class="btn btn-secondary btn-sm">Edit</a> -->
+                        
+                        <form action="exercise_form.php" method="post" style="display:inline;">
+                            
+                            <input type="hidden" name="action" value="update_exercise">
+
+                            <input type="hidden" name="exercise_id"
+                                   value="<?= (int)$exercise['exercise_id'] ?>">
+
+                            <button type="submit" class="btn btn-secondary btn-sm">
+                                Edit
+                            </button>
+
+                        </form>
 
                         <form action="index.php" method="post" style="display:inline;">
-
+                            
                             <input type="hidden" name="action" value="delete_exercise">
 
                             <input type="hidden" name="exercise_id"
