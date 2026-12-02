@@ -9,15 +9,8 @@
 
     // Recibir la acción del formulario
     $action = filter_input(INPUT_POST, 'action');
-    // if ($action == 'add_exercise') {
-    //     echo "<pre>";
-    //     print_r($_POST);
-    //     echo "</pre>";
-    //     exit();
-    // }
 
-    if ($action == 'add_exercise') {
-        echo "Enter Luis Mont";
+    if ($action == 'add_exercises') {
         // Verificar que el usuario haya iniciado sesión
         if (empty($_SESSION['username'])) {
             header('Location: login.php');
@@ -44,14 +37,12 @@
         add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
 
         header('Location: saved_routine.html');
-        echo "Exit Luis Mont";
         exit();
     }
 
     // Obtener el grupo muscular seleccionado
     // Agregar ejercicio a la rutina
-    if ($action == 'add_to_routine') {
-        echo "Enter Routine";
+    if ($action == 'add_to_routines') {
         // Recibir los datos
         $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
         $sets = filter_input(INPUT_POST, 'sets', FILTER_VALIDATE_INT);
@@ -97,25 +88,14 @@
         ];
 
         header('Location: index.php');
-        echo "Exit Routine";
-        exit();
-    }
-
-    // Efrain Start
-    if ($action == 'update_exercise') {
-        echo "Enter Edit";
-        header('Location: index.php');
-        echo "Exit Edit";
         exit();
     }
 
     if ($action == 'delete_exercise') {
-        echo "Enter Delete";
         $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
         delete_exercise($exercise_id);
 
         header('Location: index.php');
-        echo "Exit Delete";
         exit();
     }
     // Efrain End
