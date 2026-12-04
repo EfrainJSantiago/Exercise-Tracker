@@ -1,26 +1,3 @@
-<?php
-    session_start();
-
-    // Inicializar la rutina si no existe
-    if (!isset($_SESSION['routine'])) {
-        $_SESSION['routine'] = [];
-    }
-
-    // Calcular el total de sets
-    $total_sets = array_sum(
-        array_column($_SESSION['routine'], 'sets')
-    );
-
-    // Calcular el volumen total
-$total_volume = 0;
-
-foreach ($_SESSION['routine'] as $exercise) {
-    $total_volume += $exercise['sets']
-                   * $exercise['reps']
-                   * $exercise['weight'];
-}
-?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -41,8 +18,12 @@ foreach ($_SESSION['routine'] as $exercise) {
                 <!-- PHP TODO: Dynamically show count from $_SESSION['routine'], and toggle "+ Add Exercise" / "Logout" based on $_SESSION['username'] -->
                 <a href="routine_builder.php" class="active">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
-                <a href="exercise_form.php">+ Add Exercise</a>
-                <a href="login.php">Login / Register</a>
+                <?php if (isset($_SESSION['username'])) : ?>
+                    <a href="exercise_form.php">+ Add Exercise</a>
+                    <a href="logout.php">Logout</a>
+                <?php else : ?>
+                    <a href="login.php">Login / Register</a>
+                <?php endif; ?>
             </nav>
         </div>
     </header>
@@ -72,19 +53,15 @@ foreach ($_SESSION['routine'] as $exercise) {
         <!-- Calculated Summary Cards (PHP TODO: Compute dynamically from $_SESSION['routine']) -->
         <section class="metrics-grid">
             <div class="metric-box">
-<div class="metric-value">
-    <?= count($_SESSION['routine']) ?>
-</div>                <div class="metric-label">Draft Exercises</div>
+                <div class="metric-value">3</div>
+                <div class="metric-label">Draft Exercises</div>
             </div>
             <div class="metric-box">
-<div class="metric-value">
-    <?= $total_sets ?>
-</div>                <div class="metric-label">Total Sets</div>
+                <div class="metric-value">10</div>
+                <div class="metric-label">Total Sets</div>
             </div>
             <div class="metric-box">
-                <div class="metric-value">
-    <?= number_format($total_volume) ?> lbs
-</div>
+                <div class="metric-value">8,200 lbs</div>
                 <div class="metric-label">Estimated Volume</div>
             </div>
         </section>

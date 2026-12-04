@@ -10,36 +10,6 @@
     // Recibir la acción del formulario
     $action = filter_input(INPUT_POST, 'action');
 
-    if ($action == 'add_exercises') {
-        // Verificar que el usuario haya iniciado sesión
-        if (empty($_SESSION['username'])) {
-            header('Location: login.php');
-            exit();
-        }
-
-        // Recibir los datos del formulario
-        $exercise_name = trim(filter_input(INPUT_POST, 'exercise_name') ?? '');
-        $muscle_group_id = filter_input(INPUT_POST, 'muscle_group_id', FILTER_VALIDATE_INT);
-        $equipment = trim(filter_input(INPUT_POST, 'equipment') ?? '');
-        $difficulty = filter_input(INPUT_POST, 'difficulty');
-        $instructions = trim(filter_input(INPUT_POST, 'instructions') ?? '');
-
-        // Validar los datos
-        if ($exercise_name === '' || strlen($exercise_name) > 100 ||
-            !$muscle_group_id || $muscle_group_id < 1 ||
-            $equipment === '' || strlen($equipment) > 60 ||
-            $instructions === '' ||
-            !in_array($difficulty, ['Beginner', 'Intermediate', 'Advanced'], true)) {
-            exit('Invalid exercise data.');
-        }
-
-        // Insertar ejercicio en MySQL
-        add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
-
-        header('Location: saved_routine.html');
-        exit();
-    }
-
     // Obtener el grupo muscular seleccionado
     // Agregar ejercicio a la rutina
     if ($action == 'add_to_routines') {
@@ -101,23 +71,20 @@
     // Efrain End
 
     // Obtener el grupo muscular seleccionado
-    $muscle_group_id = filter_input(
-        INPUT_GET,
-        'muscle_group_id',
-        FILTER_VALIDATE_INT
-    );
-        // Consulta SQL
-        $query = "SELECT exercises.exercise_id,
-                        exercises.exercise_name,
-                        muscle_groups.muscle_group_name,
-                        exercises.equipment,
-                        exercises.difficulty,
-                        exercises.instructions
-                FROM exercises
-                INNER JOIN muscle_groups
-                ON exercises.muscle_group_id = muscle_groups.muscle_group_id";
+    $muscle_group_id = filter_input(INPUT_GET, 'muscle_group_id', FILTER_VALIDATE_INT);
+    
+    // Consulta SQL
+    $query = "SELECT exercises.exercise_id,
+                    exercises.exercise_name,
+                    muscle_groups.muscle_group_name,
+                    exercises.equipment,
+                    exercises.difficulty,
+                    exercises.instructions
+            FROM exercises
+            INNER JOIN muscle_groups
+            ON exercises.muscle_group_id = muscle_groups.muscle_group_id";
 
-        // Filtrar por grupo muscular
+    // Filtrar por grupo muscular
     if ($muscle_group_id > 0) {
         $query .= " WHERE exercises.muscle_group_id = :muscle_group_id";
     }
@@ -171,8 +138,8 @@
                 <a href="index.html" class="active">Exercise Catalog</a>
                 <a href="routine_builder.html">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
-                 <!-- Capitulo 12 del libro -->
-                  <!-- Si hay sesion iniciada muestra + Add Exercise y Logout; si no, muestra Login / Register -->
+                <!-- Capitulo 12 del libro -->
+                <!-- Si hay sesion iniciada muestra + Add Exercise y Logout; si no, muestra Login / Register -->
                 <?php if (isset($_SESSION['username'])) : ?>
                     <a href="exercise_form.php">+ Add Exercise</a>
                     <a href="logout.php">Logout</a>
