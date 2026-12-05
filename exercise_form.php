@@ -3,7 +3,9 @@
 // Formulario para agregar y editar ejercicios (solo con sesion iniciada).
 // Segun la accion que reciba, agrega, actualiza, borra o carga un ejercicio para editarlo, y despues muestra el formulario.
 
-session_start();
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
 require('model/database.php');
 require('model/exercise_db.php');
 
@@ -105,7 +107,7 @@ switch($action) {
     
     // Muestra el formulario en modo Edit: carga por GET los datos del ejercicio para rellenar los campos
     case 'show_edit_form':
-        $exercise_id = filter_input(INPUT_GET, 'exercise_id', FILTER_VALIDATE_INT);
+        $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
         $exercise = get_exercise($exercise_id);
         
         // Si no se encontro ningun ejercicio con ese id, guarda un mensaje de error y deja el formulario vacio (modo Add)
@@ -134,7 +136,7 @@ switch($action) {
             </a>
             <nav class="main-nav">
                 <a href="index.php">Exercise Catalog</a>
-                <a href="routine_builder.php">Active Routine (3)</a>
+                <a href="routine_builder.php">Active Routine (<?= !isset($_SESSION['routine']) ? 0 : count($_SESSION['routine']) ?>)</a>
                 <a href="saved_routine.html">Saved Routines</a>
                 
                 <!-- Capitulo 12 del libro -->

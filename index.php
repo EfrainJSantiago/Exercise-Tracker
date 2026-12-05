@@ -1,7 +1,12 @@
 <?php
     // Pagina principal: catalogo de ejercicios. Los usuarios con sesion iniciada ven ademas los botones para agregar, editar y borrar ejercicios.
     // Inicia la sesion para poder usar $_SESSION en esta pagina
-    session_start(); // Para guardar quien inicio la sesion
+    if (session_status() == PHP_SESSION_NONE) {
+        session_start(); // Para guardar quien inicio la sesion
+    }
+
+    if(!isset($_SESSION['routine']))
+        $_SESSION['routine'] = [];
 
     // Conexión a la base de datos
     require_once('model/database.php');
@@ -10,57 +15,7 @@
     // Recibir la acción del formulario
     $action = filter_input(INPUT_POST, 'action');
 
-    // Obtener el grupo muscular seleccionado
-    // Agregar ejercicio a la rutina
-    if ($action == 'add_to_routines') {
-        // Recibir los datos
-        $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
-        $sets = filter_input(INPUT_POST, 'sets', FILTER_VALIDATE_INT);
-        $reps = filter_input(INPUT_POST, 'reps', FILTER_VALIDATE_INT);
-        $weight = filter_input(INPUT_POST, 'weight', FILTER_VALIDATE_FLOAT);
-
-        // Validar los datos
-        if (!$exercise_id || $exercise_id < 1 ||
-            $sets < 1 || $sets > 20 ||
-            $reps < 1 || $reps > 100 ||
-            $weight === false || $weight === null || $weight < 0) {
-            exit('Invalid routine data.');
-        }
-
-        // Buscar el ejercicio en MySQL
-        $query = "SELECT exercises.*,
-                        muscle_groups.muscle_group_name
-                FROM exercises
-                INNER JOIN muscle_groups
-                ON exercises.muscle_group_id = muscle_groups.muscle_group_id
-                WHERE exercises.exercise_id = :exercise_id";
-
-        $statement = $db->prepare($query);
-        $statement->bindValue(':exercise_id', $exercise_id, PDO::PARAM_INT);
-        $statement->execute();
-
-        $exercise = $statement->fetch(PDO::FETCH_ASSOC);
-        $statement->closeCursor();
-
-        if (!$exercise) {
-            exit('Exercise not found.');
-        }
-
-        // Guardar el ejercicio en la sesión
-        $_SESSION['routine'][$exercise_id] = [
-            'exercise_id' => $exercise_id,
-            'exercise_name' => $exercise['exercise_name'],
-            'muscle_group_name' => $exercise['muscle_group_name'],
-            'equipment' => $exercise['equipment'],
-            'sets' => $sets,
-            'reps' => $reps,
-            'weight' => $weight
-        ];
-
-        header('Location: index.php');
-        exit();
-    }
-
+    // Efrain Start
     if ($action == 'delete_exercise') {
         $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
         delete_exercise($exercise_id);
@@ -129,14 +84,14 @@
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <a href="index.html" class="brand">
+            <a href="index.php" class="brand">
                 FitTrack PHP
                 <span>Exercise &amp; Workout Routine Manager</span>
             </a>
             <nav class="main-nav">
                 <!-- PHP TODO: Dynamically show count from $_SESSION['routine'], and toggle "+ Add Exercise" / "Logout" based on $_SESSION['username'] -->
-                <a href="index.html" class="active">Exercise Catalog</a>
-                <a href="routine_builder.html">Active Routine (3)</a>
+                <a href="index.php" class="active">Exercise Catalog</a>
+                <a href="routine_builder.php">Active Routine (<?= !isset($_SESSION['routine']) ? 0 : count($_SESSION['routine']) ?>)</a>
                 <a href="saved_routine.html">Saved Routines</a>
                 <!-- Capitulo 12 del libro -->
                 <!-- Si hay sesion iniciada muestra + Add Exercise y Logout; si no, muestra Login / Register -->
@@ -163,7 +118,7 @@
                 <p class="subtitle">Browse exercises by muscle group and add them to your active workout routine.</p>
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <a href="routine_builder.html" class="btn btn-secondary">View Active Routine (3)</a>
+                <a href="routine_builder.php" class="btn btn-secondary">View Active Routine (<?= !isset($_SESSION['routine']) ? 0 : count($_SESSION['routine']) ?>)</a>
                 <!-- El boton de agregar ejercicio solo se muestra si hay un usuario con sesion iniciada -->
                 <!-- Capitulo 12 del libro -->
                 <?php if (isset($_SESSION['username'])) : ?>
@@ -223,13 +178,13 @@
 
             <div class="card-actions">
 
-                <form action="index.php" method="post" class="routine-quick-form">
+                <form action="routine_builder.php" method="post" class="routine-quick-form">
 
                     <input type="hidden" name="action" value="add_to_routine">
 
                     <input type="hidden" name="exercise_id"
                            value="<?= (int)$exercise['exercise_id'] ?>">
-
+                    
                     <input type="number" name="sets" value="3"
                            min="1" max="20" aria-label="Sets" required>
 
@@ -254,7 +209,7 @@
                         
                         <form action="exercise_form.php" method="post" style="display:inline;">
                             
-                            <input type="hidden" name="action" value="update_exercise">
+                            <input type="hidden" name="action" value="show_edit_form">
 
                             <input type="hidden" name="exercise_id"
                                    value="<?= (int)$exercise['exercise_id'] ?>">

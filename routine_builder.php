@@ -1,3 +1,60 @@
+<?php
+    if (session_status() == PHP_SESSION_NONE) {
+        session_start();
+    }
+    require('model/database.php');
+    require('model/routine.php');
+
+    if(!isset($_SESSION['routine']))
+        $_SESSION['routine'] = [];
+    
+    $action = filter_input(INPUT_POST, 'action');
+
+    switch($action){
+        case 'add_to_routine':
+            // Recibir los datos
+            $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
+            $sets = filter_input(INPUT_POST, 'sets', FILTER_VALIDATE_INT);
+            $reps = filter_input(INPUT_POST, 'reps', FILTER_VALIDATE_INT);
+            $weight = filter_input(INPUT_POST, 'weight', FILTER_VALIDATE_FLOAT);
+
+            // Buscar el ejercicio en MySQL
+            $exercise = Routine::getExercise($exercise_id);
+
+            try {
+                // Validar los datos
+                if (!$exercise_id || $exercise_id < 1 ||
+                    $sets < 1 || $sets > 20 ||
+                    $reps < 1 || $reps > 100 ||
+                    $weight === false || $weight === null || $weight < 0) {
+                    exit('Invalid routine data.');
+                }
+                Routine::addExercise($exercise_id, $exercise, $sets, $reps, $weight);
+            } catch (PDOException $e) {
+                $error_message = 'No se pudo guardar el ejercicio.';
+                $_SESSION['routine'][$exercise_id] = [];
+            }
+            break;
+        case 'update_routine_item':
+            $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
+            $sets = filter_input(INPUT_POST, 'sets', FILTER_VALIDATE_INT);
+            $reps = filter_input(INPUT_POST, 'reps', FILTER_VALIDATE_INT);
+            $weight = filter_input(INPUT_POST, 'weight', FILTER_VALIDATE_FLOAT);
+            
+            Routine::updateExercise($exercise_id, $sets, $reps, $weight);
+            break;
+        case 'remove_routine_item':
+            $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
+            Routine::removeExercise($exercise_id);
+            break;
+        case 'clear_routine':
+            Routine::clearRoutine();
+            include('index.php');
+            break;
+        case 'save_routine':
+            break;
+    }
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,7 +73,7 @@
             <nav class="main-nav">
                 <a href="index.php">Exercise Catalog</a>
                 <!-- PHP TODO: Dynamically show count from $_SESSION['routine'], and toggle "+ Add Exercise" / "Logout" based on $_SESSION['username'] -->
-                <a href="routine_builder.php" class="active">Active Routine (3)</a>
+                <a href="routine_builder.php" class="active">Active Routine (<?= !isset($_SESSION['routine']) ? 0 : count($_SESSION['routine']) ?>)</a>
                 <a href="saved_routine.html">Saved Routines</a>
                 <?php if (isset($_SESSION['username'])) : ?>
                     <a href="exercise_form.php">+ Add Exercise</a>
@@ -43,7 +100,7 @@
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                 <a href="index.php" class="btn btn-secondary">+ Add More Exercises</a>
-                <form action="index.php" method="post" style="display:inline;">
+                <form action="routine_builder.php" method="post" style="display:inline;">
                     <input type="hidden" name="action" value="clear_routine">
                     <button type="submit" class="btn btn-danger">Clear Draft</button>
                 </form>
@@ -53,15 +110,15 @@
         <!-- Calculated Summary Cards (PHP TODO: Compute dynamically from $_SESSION['routine']) -->
         <section class="metrics-grid">
             <div class="metric-box">
-                <div class="metric-value">3</div>
+                <div class="metric-value"><?php echo count($_SESSION['routine']) ?></div>
                 <div class="metric-label">Draft Exercises</div>
             </div>
             <div class="metric-box">
-                <div class="metric-value">10</div>
+                <div class="metric-value"><?php echo Routine::getTotalSets() ?></div>
                 <div class="metric-label">Total Sets</div>
             </div>
             <div class="metric-box">
-                <div class="metric-value">8,200 lbs</div>
+                <div class="metric-value"><?php echo Routine::getEstimatedVolume() ?> lbs</div>
                 <div class="metric-label">Estimated Volume</div>
             </div>
         </section>
@@ -83,99 +140,48 @@
                     </tr>
                 </thead>
                 <tbody>
+                <?php foreach(
+                    $_SESSION['routine'] as $key => $exercise ):
+                    $exercise_id = number_format($exercise['exercise_id']);
+                    $sets = number_format($exercise['sets']);
+                    $reps = number_format($exercise['reps']);
+                    $weight = number_format($exercise['weight'], 1);
+                    ?>
                     <!-- Item 1 -->
                     <tr>
                         <td>
                             <!-- PHP TODO (4-Person Team): When image_filename is set (e.g., exercise_1.jpg), render 150px thumbnail from /images/thumbnails/ linking to /images/originals/ -->
-                            <a href="images/originals/exercise_1.jpg" target="_blank" class="thumb-placeholder" title="Click to view full-size original (exercise_1.jpg)">
+                            <!-- <a href="images/originals/exercise_1.jpg" target="_blank" class="thumb-placeholder" title="Click to view full-size original (exercise_1.jpg)">
                                 View Full<br>exercise_1.jpg
-                            </a>
+                            </a> -->
+                            <span class="thumb-placeholder">No Image</span>
                         </td>
-                        <td><strong>Barbell Bench Press</strong></td>
-                        <td><span class="badge badge-group">Chest</span></td>
+                        <td><strong><?php echo $exercise['exercise_name']; ?></strong></td>
+                        <td><span class="badge badge-group"><?php echo $exercise['muscle_group_name']; ?></span></td>
                         <td>Barbell</td>
                         <td colspan="3">
                             <!-- PHP TODO: Update sets, reps, weight for exercise_id=1 in $_SESSION['routine'] -->
-                            <form action="index.php" method="post" style="display:flex; gap:0.4rem; align-items:center;">
+                            <form action="routine_builder.php" method="post" style="display:flex; gap:0.4rem; align-items:center;">
                                 <input type="hidden" name="action" value="update_routine_item">
-                                <input type="hidden" name="exercise_id" value="1">
-                                <input type="number" name="sets" value="4" min="1" max="20" class="table-num-input" title="Sets" required>
+                                <input type="hidden" name="exercise_id" value="<?php echo $exercise_id ?>">
+                                <input type="number" name="sets" value="<?php echo $sets; ?>" min="1" max="20" class="table-num-input" title="Sets" required>
                                 <span>&times;</span>
-                                <input type="number" name="reps" value="8" min="1" max="100" class="table-num-input" title="Reps" required>
+                                <input type="number" name="reps" value="<?php echo $reps; ?>" min="1" max="100" class="table-num-input" title="Reps" required>
                                 <span>@</span>
-                                <input type="number" name="weight" value="185" min="0" step="0.5" class="table-num-input" title="Weight" required>
+                                <input type="number" name="weight" value="<?php echo $weight; ?>" min="0" step="0.5" class="table-num-input" title="Weight" required>
                                 <button type="submit" class="btn btn-secondary btn-sm">Update</button>
                             </form>
                         </td>
-                        <td>5,920 lbs</td>
+                        <td><?php echo $sets * $reps * $weight ?> lbs</td>
                         <td>
-                            <form action="index.php" method="post" style="display:inline;">
+                            <form action="routine_builder.php" method="post" style="display:inline;">
                                 <input type="hidden" name="action" value="remove_routine_item">
-                                <input type="hidden" name="exercise_id" value="1">
+                                <input type="hidden" name="exercise_id" value="<?php echo $exercise_id ?>">
                                 <button type="submit" class="btn btn-danger btn-sm">Remove</button>
                             </form>
                         </td>
                     </tr>
-
-                    <!-- Item 2 -->
-                    <tr>
-                        <td>
-                            <span class="thumb-placeholder">No Image</span>
-                        </td>
-                        <td><strong>Pull-Ups</strong></td>
-                        <td><span class="badge badge-group">Back</span></td>
-                        <td>Bodyweight</td>
-                        <td colspan="3">
-                            <form action="index.php" method="post" style="display:flex; gap:0.4rem; align-items:center;">
-                                <input type="hidden" name="action" value="update_routine_item">
-                                <input type="hidden" name="exercise_id" value="5">
-                                <input type="number" name="sets" value="3" min="1" max="20" class="table-num-input" title="Sets" required>
-                                <span>&times;</span>
-                                <input type="number" name="reps" value="10" min="1" max="100" class="table-num-input" title="Reps" required>
-                                <span>@</span>
-                                <input type="number" name="weight" value="0" min="0" step="0.5" class="table-num-input" title="Weight" required>
-                                <button type="submit" class="btn btn-secondary btn-sm">Update</button>
-                            </form>
-                        </td>
-                        <td>0 lbs (BW)</td>
-                        <td>
-                            <form action="index.php" method="post" style="display:inline;">
-                                <input type="hidden" name="action" value="remove_routine_item">
-                                <input type="hidden" name="exercise_id" value="5">
-                                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
-                            </form>
-                        </td>
-                    </tr>
-
-                    <!-- Item 3 -->
-                    <tr>
-                        <td>
-                            <span class="thumb-placeholder">No Image</span>
-                        </td>
-                        <td><strong>Overhead Barbell Press</strong></td>
-                        <td><span class="badge badge-group">Shoulders</span></td>
-                        <td>Barbell</td>
-                        <td colspan="3">
-                            <form action="index.php" method="post" style="display:flex; gap:0.4rem; align-items:center;">
-                                <input type="hidden" name="action" value="update_routine_item">
-                                <input type="hidden" name="exercise_id" value="10">
-                                <input type="number" name="sets" value="3" min="1" max="20" class="table-num-input" title="Sets" required>
-                                <span>&times;</span>
-                                <input type="number" name="reps" value="8" min="1" max="100" class="table-num-input" title="Reps" required>
-                                <span>@</span>
-                                <input type="number" name="weight" value="95" min="0" step="0.5" class="table-num-input" title="Weight" required>
-                                <button type="submit" class="btn btn-secondary btn-sm">Update</button>
-                            </form>
-                        </td>
-                        <td>2,280 lbs</td>
-                        <td>
-                            <form action="index.php" method="post" style="display:inline;">
-                                <input type="hidden" name="action" value="remove_routine_item">
-                                <input type="hidden" name="exercise_id" value="10">
-                                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
-                            </form>
-                        </td>
-                    </tr>
+                <?php endforeach; ?>
                 </tbody>
             </table>
         </section>
@@ -188,7 +194,7 @@
             </p>
 
             <!-- PHP TODO: Validate routine_title via regex, stamp created_at with DateTime, encode with json_encode(..., JSON_PRETTY_PRINT), save with file_put_contents(), and clear $_SESSION['routine'] -->
-            <form action="index.php" method="post">
+            <form action="routine_builder.php" method="post">
                 <input type="hidden" name="action" value="save_routine">
 
                 <div class="form-group">
