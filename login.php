@@ -15,6 +15,9 @@ if ($action == NULL) {
     }
 }
 
+// Lee de la URL (GET) si el usuario acaba de registrarse
+$registered = filter_input(INPUT_GET, 'registered', FILTER_VALIDATE_INT);
+
 // Switch del capitulo 12 del libro
 // Segun el valor de $action decide que hacer: iniciar sesion (login) o registrar un usuario (register)
 switch($action) {
@@ -80,9 +83,14 @@ switch($action) {
             // Si no existe, encripta la contraseña, guarda al usuario y regresa a login.php
             else {
                 $password_hash = password_hash($password, PASSWORD_DEFAULT);
-                add_user($username, $email, $password_hash);
-                header("Location: login.php");
-                exit();
+                // Cap. 15 (excepciones): intenta guardar al usuario; si la base de datos falla, atrapa el error y muestra un mensaje
+                try {
+                    add_user($username, $email, $password_hash);
+                    header("Location: login.php?registered=1");     // ?registered=1 avisa a login.php que el registro fue exitoso (para mostrar un mensaje)
+                    exit();
+                } catch (PDOException $e) {
+                    $register_message = 'No se pudo crear la cuenta.';
+                }
             }
         }
         break;
@@ -100,19 +108,19 @@ switch($action) {
 <body>
     <header class="site-header">
         <div class="header-inner">
-            <a href="index.html" class="brand">
+            <a href="index.php" class="brand">
                 FitTrack PHP
                 <span>Exercise &amp; Workout Routine Manager</span>
             </a>
             <nav class="main-nav">
-                <a href="index.html">Exercise Catalog</a>
+                <a href="index.php">Exercise Catalog</a>
                 <a href="routine_builder.html">Active Routine (3)</a>
                 <a href="saved_routine.html">Saved Routines</a>
 
                 <!-- Capitulo 12 del libro -->
                 <!-- Si hay sesion iniciada muestra + Add Exercise y Logout; si no, muestra Login / Register -->
                 <?php if (isset($_SESSION['username'])) : ?> 
-                    <a href="exercise_form.html">+ Add Exercise</a>
+                    <a href="exercise_form.php">+ Add Exercise</a>
                     <a href="logout.php">Logout</a>
                 <?php else : ?>
                     <a href="login.php" class="active">Login / Register</a>
@@ -123,17 +131,17 @@ switch($action) {
     </header>
 
     <main class="container">
-        <div class="dev-banner">
-            <strong>Authentication Note:</strong> Logging in is only required to Add, Edit, or Delete exercises in MySQL.
-            Guests can build and save workout routines without logging in. Pre-seeded test accounts in
-            <code>users</code>: <strong>admin</strong> / <code>Admin123!</code> or <strong>coach1</strong> / <code>Coach123!</code>.
-        </div>
 
         <div class="two-col-grid">
             <!-- Login Card -->
             <section class="card">
                 <h2 style="color: var(--navy); margin-bottom: 0.35rem;">Sign In</h2>
                 <p class="subtitle" style="margin-bottom: 1.1rem;">Log in to manage exercises in the database.</p>
+
+                <!-- Si llego con ?registered=1 (recien registrado), muestra un aviso de exito -->
+                <?php if ($registered == 1) : ?>
+                    <p class="success">Cuenta creada con éxito. Ya puedes iniciar sesión.</p>
+                <?php endif; ?>
 
                 <!-- Capitulo 12 del libro y 7 del htmlspecialchars() -->
                 <!-- Si hay un mensaje de error de login, lo muestra (con htmlspecialchars para que sea seguro) -->
@@ -147,7 +155,7 @@ switch($action) {
                     <div class="form-group">
                         <label for="login_username">Username</label>
                         <input type="text" id="login_username" name="username" class="form-control"
-                               value="admin" placeholder="e.g., admin" required>
+                                placeholder="e.g., admin" required>
                     </div>
 
                     <div class="form-group">
