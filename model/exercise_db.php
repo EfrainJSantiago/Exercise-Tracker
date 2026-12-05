@@ -34,6 +34,19 @@ function get_muscle_groups() {
     return $muscle_groups;
 }
 
+function get_muscle_group($muscle_group_id) {
+    global $db;
+    $query = 'SELECT muscle_group_name FROM muscle_groups
+              WHERE $muscle_group_id = :muscle_group_id';
+    $statement = $db->prepare($query);
+    $statement->bindValue(':muscle_group_id', $muscle_group_id);
+    $statement->execute();
+    $muscle_groups = $statement->fetchAll();
+    $statement->closeCursor();
+    return $muscle_groups;
+}
+
+
 // Funcion lo mismo similar de get_product ch05
 // Recibe el ID del ejercicio; devuelve sus datos o nada si no existe
 function get_exercise($exercise_id) {

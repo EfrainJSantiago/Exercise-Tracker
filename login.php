@@ -1,7 +1,9 @@
 <?php
 // Kartanien
 // Pagina de Login / Registro: inicia sesion con un usuario existente o registra un usuario nuevo, segun la accion recibida
-session_start();
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
 require('model/database.php');
 require('model/users_db.php');
 
@@ -114,7 +116,7 @@ switch($action) {
             </a>
             <nav class="main-nav">
                 <a href="index.php">Exercise Catalog</a>
-                <a href="routine_builder.html">Active Routine (3)</a>
+                <a href="routine_builder.php">Active Routine (<?= !isset($_SESSION['routine']) ? 0 : count($_SESSION['routine']) ?>)</a>
                 <a href="saved_routine.html">Saved Routines</a>
 
                 <!-- Capitulo 12 del libro -->

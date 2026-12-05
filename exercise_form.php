@@ -3,7 +3,9 @@
 // Formulario para agregar y editar ejercicios (solo con sesion iniciada).
 // Segun la accion que reciba, agrega, actualiza, borra o carga un ejercicio para editarlo, y despues muestra el formulario.
 
-session_start();
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
 require('model/database.php');
 require('model/exercise_db.php');
 
@@ -48,6 +50,14 @@ switch($action) {
             // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
             // Intenta guardar el ejercicio y volver al catalogo; si la base de datos falla, se queda aqui y guarda un mensaje de error
             try {
+                // Validar los datos
+                if ($exercise_name === '' || strlen($exercise_name) > 100 ||
+                    !$muscle_group_id || $muscle_group_id < 1 ||
+                    $equipment === '' || strlen($equipment) > 60 ||
+                    $instructions === '' ||
+                    !in_array($difficulty, ['Beginner', 'Intermediate', 'Advanced'], true)) {
+                    exit('Invalid exercise data.');
+                }
                 add_exercise($muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
                 header("Location: index.php");
                 exit();
@@ -55,7 +65,6 @@ switch($action) {
                 $error_message = 'No se pudo guardar el ejercicio.';
             }
         }
-
         break;
 
     // Actualiza un ejercicio existente: valida los campos (incluido el id) y guarda los cambios
@@ -77,6 +86,14 @@ switch($action) {
             // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
             // Intenta actualizar el ejercicio y volver al catalogo; si la base de datos falla, se queda aqui y guarda un mensaje de error
             try {
+                // Validar los datos
+                if ($exercise_name === '' || strlen($exercise_name) > 100 ||
+                    !$muscle_group_id || $muscle_group_id < 1 ||
+                    $equipment === '' || strlen($equipment) > 60 ||
+                    $instructions === '' ||
+                    !in_array($difficulty, ['Beginner', 'Intermediate', 'Advanced'], true)) {
+                    exit('Invalid exercise data.');
+                }
                 update_exercise($exercise_id, $muscle_group_id, $exercise_name, $equipment, $difficulty, $instructions);
                 header("Location: index.php");
                 exit();
@@ -88,30 +105,9 @@ switch($action) {
         $exercise = get_exercise($exercise_id);
         break;
     
-    // Borra un ejercicio por su id y regresa al catalogo
-    case 'delete_exercise':
-        $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
-
-        // Si el id no es un numero valido, guarda un mensaje de error;
-        // si es valido, pasa al else para borrar el ejercicio
-        if ($exercise_id == NULL || $exercise_id == FALSE) {
-            $error_message = 'Ejercicio inválido.';
-        } else {
-            // try/catch igual que el de model/database.php (ch05): PDOException atrapa errores de la base de datos
-            // Intenta borrar el ejercicio y volver al catalogo; si la base de datos falla, se queda aqui y guarda un mensaje de error
-            try {
-                delete_exercise($exercise_id);
-                header("Location: index.php");
-                exit();
-            } catch (PDOException $e) {
-                $error_message = 'No se pudo borrar el ejercicio.';
-            }
-        }
-        break; 
-    
     // Muestra el formulario en modo Edit: carga por GET los datos del ejercicio para rellenar los campos
     case 'show_edit_form':
-        $exercise_id = filter_input(INPUT_GET, 'exercise_id', FILTER_VALIDATE_INT);
+        $exercise_id = filter_input(INPUT_POST, 'exercise_id', FILTER_VALIDATE_INT);
         $exercise = get_exercise($exercise_id);
         
         // Si no se encontro ningun ejercicio con ese id, guarda un mensaje de error y deja el formulario vacio (modo Add)
@@ -140,7 +136,7 @@ switch($action) {
             </a>
             <nav class="main-nav">
                 <a href="index.php">Exercise Catalog</a>
-                <a href="routine_builder.html">Active Routine (3)</a>
+                <a href="routine_builder.php">Active Routine (<?= !isset($_SESSION['routine']) ? 0 : count($_SESSION['routine']) ?>)</a>
                 <a href="saved_routine.html">Saved Routines</a>
                 
                 <!-- Capitulo 12 del libro -->
